@@ -53,3 +53,18 @@ async def test_a_flush_with_nothing_buffered_sends_nothing() -> None:
     sink._rows["row"] = []  # pyright: ignore[reportPrivateUsage]
     await sink.flush()
     assert sent == [1]
+
+
+async def test_push_rows_accepts_what_the_limit_covers_and_says_when_it_stopped() -> None:
+    sent: list[tuple[int, str | None]] = []
+
+    async def send(rows: list[dict[str, Any]], event: str | None) -> None:
+        sent.append((len(rows), event))
+
+    sink = BatchSink(send, lambda e: Decimal(1), lambda: Decimal(3), size=100)
+    assert sink.can_afford("row", 3) and not sink.can_afford("row", 4)
+    assert await sink.push_rows([{"i": 1}, {"i": 2}], "row") == (2, False)
+    assert await sink.push_rows([{"i": 3}, {"i": 4}], "row") == (1, True)
+    assert await sink.push_rows([{"f": 1}] * 5, None) == (5, False)
+    await sink.flush()
+    assert sorted(sent, key=str) == sorted([(3, "row"), (5, None)], key=str)

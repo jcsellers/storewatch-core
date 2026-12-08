@@ -30,8 +30,9 @@ class BatchSink:
         self._rows: dict[str | None, list[dict[str, Any]]] = {}
         self._pending = Decimal(0)
 
-    def can_afford(self, event: str) -> bool:
-        return self._price(event) <= self._remaining() - self._pending
+    def can_afford(self, event: str, count: int = 1) -> bool:
+        """Whether ``count`` more ``event`` charges fit the spending limit, buffered rows included."""
+        return self._price(event) * count <= self._remaining() - self._pending
 
     async def push(self, row: dict[str, Any], event: str | None) -> bool:
         rows = self._rows.setdefault(event, [])
@@ -41,6 +42,15 @@ class BatchSink:
         if len(rows) >= self._size:
             await self._flush(event)
         return True
+
+    async def push_rows(self, rows: list[dict[str, Any]], event: str | None) -> tuple[int, bool]:
+        """(rows accepted, whether the spending limit stopped the rest), for actors whose sink
+        takes a list. Unbilled rows are always accepted; billed ones while the limit covers them."""
+        for index, row in enumerate(rows):
+            if event is not None and not self.can_afford(event):
+                return index, True
+            await self.push(row, event)
+        return len(rows), False
 
     async def _flush(self, event: str | None) -> None:
         rows = self._rows.pop(event, [])

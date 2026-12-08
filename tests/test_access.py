@@ -10,6 +10,7 @@ from storewatch.access import (
     is_challenge,
     is_refusal,
     make_client,
+    parse_retry_after,
     real_sleep,
     retry_wait,
     robots_from,
@@ -118,3 +119,18 @@ def test_robots_with_no_rules_allows_everything() -> None:
 
 async def test_real_sleep_sleeps() -> None:
     await real_sleep(0)
+
+
+def test_retry_after_may_be_an_http_date() -> None:
+    from datetime import UTC, datetime
+
+    now = datetime(2026, 12, 8, 12, 0, 0, tzinfo=UTC)
+    assert parse_retry_after("Tue, 08 Dec 2026 12:00:25 GMT", now) == 25.0
+    assert parse_retry_after("Tue, 08 Dec 2026 11:00:00 GMT", now) == 0.0
+    assert parse_retry_after("2026-12-08 12:00:25", now) is None  # not an HTTP date
+    assert parse_retry_after("nan", now) is None and parse_retry_after(" ", now) is None
+    naive = parse_retry_after("Tue, 08 Dec 2026 12:00:10 -0000", now)
+    assert naive == 10.0
+    assert parse_retry_after("Tue, 08 Dec 2099 12:00:00 GMT") is not None  # uses the real clock
+    dated = _response(503, **{"retry-after": "Tue, 08 Dec 2026 12:00:05 GMT"})
+    assert retry_wait(dated, 0, now=now) == 5.0

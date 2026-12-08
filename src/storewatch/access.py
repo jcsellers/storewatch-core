@@ -18,7 +18,10 @@ these are the pieces that encode the rule, so a fix here reaches every actor.
 from __future__ import annotations
 
 import asyncio
+import math
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 
 import httpx
@@ -91,11 +94,33 @@ def should_retry(response: httpx.Response) -> bool:
     return not is_challenge(response) and (code == 429 or code >= 500)
 
 
-def retry_wait(response: httpx.Response, attempt: int, cap: float = DEFAULT_MAX_RETRY_AFTER) -> float:
-    """Seconds to wait before retry ``attempt`` (0-based): Retry-After if given, else 2, 4, 6..., capped."""
+def parse_retry_after(value: str | None, now: datetime | None = None) -> float | None:
+    """Seconds from a Retry-After header: a number, or an HTTP date (RFC 9110). None if neither."""
+    if not value or not value.strip():
+        return None
+    text = value.strip()
     try:
-        wait = float(response.headers.get("retry-after", ""))
+        seconds = float(text)
     except ValueError:
+        try:
+            target = parsedate_to_datetime(text)
+        except (TypeError, ValueError):
+            return None
+        if target.tzinfo is None:
+            target = target.replace(tzinfo=UTC)
+        return max(0.0, (target - (now or datetime.now(UTC))).total_seconds())
+    return seconds if math.isfinite(seconds) else None
+
+
+def retry_wait(
+    response: httpx.Response,
+    attempt: int,
+    cap: float = DEFAULT_MAX_RETRY_AFTER,
+    now: datetime | None = None,
+) -> float:
+    """Seconds to wait before retry ``attempt`` (0-based): Retry-After if given, else 2, 4, 6..., capped."""
+    wait = parse_retry_after(response.headers.get("retry-after"), now)
+    if wait is None:
         wait = 2.0 * (attempt + 1)
     return max(0.0, min(wait, cap))
 

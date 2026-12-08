@@ -63,3 +63,14 @@ class BatchSink:
     async def flush(self) -> None:
         for event in list(self._rows):
             await self._flush(event)
+
+
+class RowsSink:
+    """The list-of-rows sink interface some actors' run loops use, over a BatchSink:
+    ``push(rows, event)`` returns (rows accepted, whether the spending limit stopped the rest)."""
+
+    def __init__(self, sink: BatchSink) -> None:
+        self._sink = sink
+
+    async def push(self, rows: list[dict[str, Any]], event: str | None) -> tuple[int, bool]:
+        return await self._sink.push_rows(rows, event)

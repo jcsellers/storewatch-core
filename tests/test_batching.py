@@ -68,3 +68,13 @@ async def test_push_rows_accepts_what_the_limit_covers_and_says_when_it_stopped(
     assert await sink.push_rows([{"f": 1}] * 5, None) == (5, False)
     await sink.flush()
     assert sorted(sent, key=str) == sorted([(3, "row"), (5, None)], key=str)
+
+
+async def test_rows_sink_gives_the_list_interface() -> None:
+    from storewatch.batching import RowsSink
+
+    async def send(rows: list[dict[str, Any]], event: str | None) -> None:
+        pass
+
+    rows = RowsSink(BatchSink(send, lambda e: Decimal(1), lambda: Decimal(1)))
+    assert await rows.push([{"a": 1}, {"a": 2}], "row") == (1, True)

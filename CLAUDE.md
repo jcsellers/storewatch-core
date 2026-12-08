@@ -53,11 +53,11 @@ cookies, no switch that retries a refusal, no way to send another User-Agent.
 
 1. Change the code with its test; `make verify`.
 2. Bump the version in `pyproject.toml` and `src/storewatch/__init__.py`; push.
-3. Tag `vX.Y.Z` and push the tag. Actors install the tag's archive.
-4. `uv run python scripts/bump.py X.Y.Z ../<actor> ...`, then `make verify`,
+3. Actors pin that commit's archive (`archive/<40-character commit>.tar.gz`):
+   no git needed in the build image, and a commit cannot be moved like a tag.
+   A tag is optional, for people reading the repo.
+4. `uv run python scripts/bump.py <commit> ../<actor> ...`, then `make verify`,
    commit and push in each actor. Each moves on its own CI run.
-
-A release never changes an existing tag: a fix is a new version.
 
 ## Scaffolding
 

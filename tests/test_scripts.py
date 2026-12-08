@@ -11,15 +11,16 @@ from scripts import bump, sync_template
 
 def test_bump_rewrites_only_the_pin() -> None:
     before = 'dependencies = [\n    "httpx>=0.28",\n    "storewatch-core @ https://x/v0.1.0.tar.gz",\n]\n'
-    after = bump.bump(before, "0.2.0")
+    after = bump.bump(before, "a" * 40)
     assert '"httpx>=0.28"' in after
-    assert "archive/refs/tags/v0.2.0.tar.gz" in after
+    assert f"storewatch-core/archive/{'a' * 40}.tar.gz" in after
     with pytest.raises(ValueError):
-        bump.bump('dependencies = ["httpx"]', "0.2.0")
+        bump.bump('dependencies = ["httpx"]', "a" * 40)
 
 
-def test_bump_refuses_a_bad_version(capsys: pytest.CaptureFixture[str]) -> None:
-    assert bump.main(["latest", "."]) == 2
+def test_bump_refuses_anything_but_a_full_commit(capsys: pytest.CaptureFixture[str]) -> None:
+    assert bump.main(["v0.1.0", "."]) == 2
+    assert bump.main(["9dc2d56", "."]) == 2
 
 
 def test_sync_reports_drift_keeps_what_a_repo_keeps_and_writes(tmp_path: Path) -> None:

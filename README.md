@@ -18,17 +18,17 @@ built on `storewatch.access`.
 
 ## Using it in an actor
 
-Pin a released version in the actor's `pyproject.toml`:
+Pin a released commit in the actor's `pyproject.toml`:
 
 ```toml
 dependencies = [
-    "storewatch-core @ https://github.com/jcsellers/storewatch-core/archive/refs/tags/v0.1.0.tar.gz",
+    "storewatch-core @ https://github.com/jcsellers/storewatch-core/archive/<commit>.tar.gz",
 ]
 ```
 
-An archive link needs no git in the build image, and each actor moves to a new
-version on its own, with its own CI run. `scripts/bump.py` changes the pin in
-the actor repos you name.
+An archive link needs no git in the build image, a commit can never be moved
+the way a tag can, and each actor moves to a new release on its own, with its
+own CI run. `scripts/bump.py` changes the pin in the actor repos you name.
 
 ## Shared scaffolding
 
@@ -41,4 +41,4 @@ shows which actor repos differ from it and, with `--write`, copies it over.
 Run `make verify`: pre-commit, strict pyright, and 100% test coverage. Every
 actor inherits this code, so it is held to a higher bar than the actors.
 Release by bumping the version in `pyproject.toml` and
-`src/storewatch/__init__.py`, then pushing a `vX.Y.Z` tag.
+`src/storewatch/__init__.py` and pushing; the pushed commit is the release.

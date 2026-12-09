@@ -21,6 +21,7 @@ import asyncio
 import logging
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
+from types import TracebackType
 from typing import Any, Protocol
 
 ATTEMPT_SECONDS = 30.0
@@ -34,7 +35,13 @@ class StartupStalled(RuntimeError):
 
 class _Context(Protocol):
     async def __aenter__(self) -> Any: ...
-    async def __aexit__(self, *exc: Any) -> Any: ...
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        exc_traceback: TracebackType | None,
+        /,
+    ) -> Any: ...
 
 
 async def bounded[T](
